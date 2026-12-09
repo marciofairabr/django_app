@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block body_class %}app{% endblock %}
+
+{% block body %}
+<div class="shell">
+
+  <aside class="rail">
+    <a class="brand" href="{% url 'core:home' %}">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">
+        <strong>Núcleo</strong>
+        <small>painel interno</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Navegação principal">
+      <p class="nav-group">Geral</p>
+      <a class="nav-item{% if request.path == '/' %} is-active{% endif %}" href="{% url 'core:home' %}">Início</a>
+      <a class="nav-item{% if request.path == '/dashboard/' %} is-active{% endif %}" href="{% url 'dashboard' %}">Painel</a>
+
+      <p class="nav-group">Sistema</p>
+      <a class="nav-item" href="{% url 'admin:index' %}">Administração</a>
+      <a class="nav-item" href="/healthz/">Healthcheck</a>
+    </nav>
+
+    <div class="rail-foot">
+      <span class="dot{% if debug %} dot-warn{% endif %}" aria-hidden="true"></span>
+      {% if debug %}Desenvolvimento{% else %}Produção{% endif %}
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="titles">
+        <h1 class="page-title">{% block page_title %}Painel{% endblock %}</h1>
+        <p class="page-subtitle">{% block page_subtitle %}Bem-vindo, {{ request.user.username }}{% endblock %}</p>
+      </div>
+
+      <div class="account">
+        <span class="avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span>
+        <span class="who">
+          <strong>{{ request.user.username }}</strong>
+          <small>{% if request.user.is_superuser %}administrador{% else %}usuário{% endif %}</small>
+        </span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="btn btn-ghost" type="submit">Sair</button>
+        </form>
+      </div>
+    </header>
+
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</div>
+{% endblock %}

@@ -1,11 +1,16 @@
 import json
 
+from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
+from django.shortcuts import render
 
 
 def home(request):
-    return HttpResponse("Django funcionando")
+    context = {
+        "debug": settings.DEBUG,
+    }
+    return render(request, "home.html", context)
 
 
 def health(request):

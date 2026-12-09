@@ -43,7 +43,8 @@ class AdminAndDashboardTests(TestCase):
         self.client.force_login(user)
         response = self.client.get("/dashboard/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Bem-vindo dashboard-user")
+        self.assertContains(response, "Bem-vindo, dashboard-user")
+        self.assertContains(response, "Painel")
 
 
 class LoginLogoutTests(TestCase):

@@ -1,20 +1,86 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard</title>
-</head>
-<body>
+{% extends "base_app.html" %}
 
-<h1>Bem-vindo {{ request.user.username }}</h1>
+{% block title %}Painel · Núcleo{% endblock %}
 
-<p>Usuário autenticado.</p>
+{% block page_title %}Painel{% endblock %}
+{% block page_subtitle %}Bem-vindo, {{ request.user.username }}{% endblock %}
 
-<form method="post" action="{% url 'logout' %}">
-  {% csrf_token %}
-  <button type="submit">Sair</button>
-</form>
+{% block content %}
 
-</body>
-</html>
+<section class="stats" aria-label="Resumo de usuários">
+  <article class="stat">
+    <span class="stat-label">Usuários</span>
+    <strong class="stat-value">{{ total_users }}</strong>
+    <span class="stat-note">contas cadastradas</span>
+  </article>
+
+  <article class="stat">
+    <span class="stat-label">Ativos</span>
+    <strong class="stat-value">{{ active_users }}</strong>
+    <span class="stat-note">podem autenticar</span>
+  </article>
+
+  <article class="stat">
+    <span class="stat-label">Equipe</span>
+    <strong class="stat-value">{{ staff_users }}</strong>
+    <span class="stat-note">acesso ao admin</span>
+  </article>
+
+  <article class="stat">
+    <span class="stat-label">Superusuários</span>
+    <strong class="stat-value">{{ superusers }}</strong>
+    <span class="stat-note">acesso total</span>
+  </article>
+</section>
+
+<div class="columns">
+
+  <section class="panel">
+    <h2 class="panel-title">Ambiente</h2>
+    <dl class="facts">
+      <div class="fact">
+        <dt>Modo</dt>
+        <dd>
+          {% if debug %}
+            <span class="tag tag-warn">Desenvolvimento</span>
+          {% else %}
+            <span class="tag">Produção</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="fact">
+        <dt>Banco de dados</dt>
+        <dd>{{ db_engine }}</dd>
+      </div>
+      <div class="fact">
+        <dt>Django</dt>
+        <dd>{{ django_version }}</dd>
+      </div>
+      <div class="fact">
+        <dt>Último acesso</dt>
+        <dd>{{ request.user.last_login|date:"d/m/Y H:i"|default:"primeiro acesso" }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Atalhos</h2>
+    <ul class="links">
+      <li>
+        <a href="{% url 'admin:index' %}">Administração</a>
+        <span>Usuários, grupos e permissões</span>
+      </li>
+      <li>
+        <a href="/api/health/">Saúde da API</a>
+        <span>Resposta JSON do serviço</span>
+      </li>
+      <li>
+        <a href="/healthz/">Healthcheck</a>
+        <span>Verificação de disponibilidade</span>
+      </li>
+    </ul>
+  </section>
+
+</div>
+
+{% endblock %}

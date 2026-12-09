@@ -75,6 +75,9 @@ jobs:
     name: Deploy homologação
     needs: build
     runs-on: ubuntu-latest
+    # Trava de segurança: o deploy só roda quando a variável
+    # DEPLOY_ENABLED=true existir no repositório ou no environment.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
     environment:
       name: homologacao
       url: ${{ vars.HEALTHCHECK_URL }}

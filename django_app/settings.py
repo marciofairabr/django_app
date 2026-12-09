@@ -323,6 +323,25 @@ LOGGING = {
 
 
 # ---------------------------------------------------------------------------
+# E-mail (reset de senha, notificações)
+# ---------------------------------------------------------------------------
+# Em desenvolvimento o e-mail é impresso no console; em produção usa SMTP.
+
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = env_int("EMAIL_PORT", 587)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@localhost")
+
+
+# ---------------------------------------------------------------------------
 # Hardening para produção
 # ---------------------------------------------------------------------------
 # Controlado por ambiente para não quebrar HTTP local/Traefik sem TLS.

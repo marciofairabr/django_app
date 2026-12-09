@@ -1,15 +1,20 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-br">
 <head>
-    <title>Dashboard</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard</title>
 </head>
 <body>
 
 <h1>Bem-vindo {{ request.user.username }}</h1>
 
-<p>Usuário autenticado via LDAP</p>
+<p>Usuário autenticado.</p>
 
-<a href="/accounts/logout/">Sair</a>
+<form method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <button type="submit">Sair</button>
+</form>
 
 </body>
 </html>

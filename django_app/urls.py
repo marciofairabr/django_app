@@ -12,6 +12,7 @@ urlpatterns = [
 # instalado, para que o projeto continue subindo em ambientes mínimos.
 try:
     import rest_framework  # noqa: F401
+    import rest_framework_simplejwt  # noqa: F401
 except ImportError:  # pragma: no cover
     pass
 else:

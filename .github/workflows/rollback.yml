@@ -1,0 +1,75 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag exata da imagem a restaurar (SHA do commit)"
+        required: true
+        type: string
+      ambiente:
+        description: "Ambiente alvo"
+        required: true
+        type: choice
+        options:
+          - producao
+          - homologacao
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: rollback-${{ inputs.ambiente }}
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    name: Validar tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir formato SHA
+        shell: bash
+        run: |
+          if ! [[ "${{ inputs.image_tag }}" =~ ^[a-f0-9]{7,40}$ ]]; then
+            echo "::error::Tag inválida. Use um SHA de commit (7 a 40 caracteres hexadecimais)."
+            exit 1
+          fi
+
+  rollback:
+    name: Rollback ${{ inputs.ambiente }}
+    needs: validar
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ vars.HEALTHCHECK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enviar script de deploy
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: scripts/deploy_remote.sh
+          target: ${{ secrets.DEPLOY_PATH }}
+          overwrite: true
+
+      - name: Aplicar rollback
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          TAG: ${{ inputs.image_tag }}
+          REGISTRY_USER: ${{ secrets.GHCR_USER }}
+          REGISTRY_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: TAG,REGISTRY_USER,REGISTRY_TOKEN,DEPLOY_PATH,HEALTHCHECK_URL
+          script: |
+            set -euo pipefail
+            echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+            bash "$DEPLOY_PATH/scripts/deploy_remote.sh" "$TAG"

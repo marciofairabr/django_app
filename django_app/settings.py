@@ -95,14 +95,7 @@ DJANGO_APPS = [
 LOCAL_APPS = [
     "core",
     "api",
-    "atas",
-    "auditoria",
     "authentication",
-    "chamados",
-    "dashboard",
-    "forensic",
-    "relatorios",
-    "security_audit",
 ]
 
 THIRD_PARTY_APPS = []

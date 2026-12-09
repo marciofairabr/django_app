@@ -216,3 +216,48 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Projeto django_app: arquivos sensíveis e artefatos locais
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.envrc
+*.sqlite3
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+backups/
+*.sql
+*.dump
+*.backup
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*.log
+
+# Arquivos de trabalho/backup de settings
+django_app/settings bak.txt
+django_app/settingsggg
+settings*.txt
+settings*.bak
+*.orig
+*.rej
+
+# Dev server / cache
+.coverage
+htmlcov/
+coverage.xml
+
+# Infraestrutura local / arquivos auxiliares
+letsencrypt/
+fail2ban/
+docker-composed
+erro.txt
+.current_tag
+.previous_tag

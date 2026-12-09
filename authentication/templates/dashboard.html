@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+</head>
+<body>
+
+<h1>Bem-vindo {{ request.user.username }}</h1>
+
+<p>Usuário autenticado via LDAP</p>
+
+<a href="/accounts/logout/">Sair</a>
+
+</body>
+</html>

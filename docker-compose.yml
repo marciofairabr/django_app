@@ -2,83 +2,143 @@ version: "3.9"
 
 services:
 
-  traefik:
-    image: traefik:v3
-    command:
-      - "--api.dashboard=true"
-      - "--providers.docker=true"
-      - "--entrypoints.web.address=:80"
-      - "--entrypoints.websecure.address=:443"
-      - "--certificatesresolvers.le.acme.httpchallenge=true"
-      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
-      - "--certificatesresolvers.le.acme.email=admin@empresa.com"
-      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+  ldap:
+
+    image: osixia/openldap:1.5.0
+
+    container_name: ldap
+
+    environment:
+      LDAP_ORGANISATION: "${LDAP_ORGANISATION:-Empresa}"
+      LDAP_DOMAIN: "${LDAP_DOMAIN:-empresa.local}"
+      LDAP_ADMIN_PASSWORD: "${LDAP_ADMIN_PASSWORD:?defina LDAP_ADMIN_PASSWORD no .env}"
+
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik:/etc/traefik
-      - ./letsencrypt:/letsencrypt
+      - "389:389"
+
     restart: always
 
-  django:
-    build: .
-    container_name: django_app
-    restart: always
-    env_file: .env
+  phpldapadmin:
+
+    image: osixia/phpldapadmin:latest
+
+    container_name: phpldapadmin
+
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: ldap
+
+    ports:
+      - "9080:80"
+      - "9443:443"
+
     depends_on:
-      - postgres
-      - redis
+      - ldap
 
-    expose:
-      - "8000"
-
-    command: gunicorn django_app.wsgi:application --bind 0.0.0.0:8000 --workers 4
-
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.django.rule=Host(`app.local`)"
-      - "traefik.http.routers.django.entrypoints=websecure"
-      - "traefik.http.routers.django.tls.certresolver=le"
-      - "traefik.http.services.django.loadbalancer.server.port=8000"
-
-  celery:
-    build: .
-    container_name: celery_worker
     restart: always
-    env_file: .env
-    command: celery -A django_app worker -l info
-    depends_on:
-      - redis
-      - postgres
-
-  celery-beat:
-    build: .
-    container_name: celery_beat
-    restart: always
-    env_file: .env
-    command: celery -A django_app beat -l info
-    depends_on:
-      - redis
 
   postgres:
+
     image: postgres:16
-    restart: always
+
+    container_name: postgres
+
     environment:
-      POSTGRES_DB: appdb
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: strongpassword
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+      POSTGRES_DB: "${POSTGRES_DB:-appdb}"
+      POSTGRES_USER: "${POSTGRES_USER:-appuser}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}"
+
     ports:
       - "5432:5432"
 
-  redis:
-    image: redis:7
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
     restart: always
+
+  redis:
+
+    image: redis:7
+
+    container_name: redis
+
     ports:
       - "6379:6379"
 
+    restart: always
+
+  django:
+
+    image: ${DJANGO_IMAGE:-ghcr.io/marciofairabr/django_app}:${IMAGE_TAG:-latest}
+
+    build: .
+
+    container_name: django_app
+
+    env_file:
+      - .env
+
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      gunicorn django_app.wsgi:application
+      --bind 0.0.0.0:8000
+      --workers 4
+      "
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DEBUG: "${DEBUG:-False}"
+
+      SECRET_KEY: "${SECRET_KEY:?defina SECRET_KEY no .env}"
+
+      DB_ENGINE: "postgres"
+      POSTGRES_DB: "${POSTGRES_DB:-appdb}"
+      POSTGRES_USER: "${POSTGRES_USER:-appuser}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-localhost,127.0.0.1}"
+      CSRF_TRUSTED_ORIGINS: "${CSRF_TRUSTED_ORIGINS:-}"
+
+      LDAP_SERVER_URI: "${LDAP_SERVER_URI:-ldap://ldap:389}"
+      LDAP_BIND_DN: "${LDAP_BIND_DN:-cn=admin,dc=empresa,dc=local}"
+      LDAP_BIND_PASSWORD: "${LDAP_ADMIN_PASSWORD:?defina LDAP_ADMIN_PASSWORD no .env}"
+      LDAP_BASE_DN: "${LDAP_BASE_DN:-dc=empresa,dc=local}"
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+    depends_on:
+      - postgres
+      - redis
+      - ldap
+
+    restart: always
+
+  fail2ban:
+
+    image: crazymax/fail2ban
+
+    container_name: fail2ban
+
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+    network_mode: host
+
+    restart: always
+
 volumes:
+
   pgdata:

@@ -1,0 +1,7 @@
+# Ferramentas de desenvolvimento e CI.
+
+-r requirements.txt
+
+coverage[toml]>=7.6,<8.0
+pip-audit>=2.7,<3.0
+ruff>=0.6,<1.0

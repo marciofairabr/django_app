@@ -1,0 +1,136 @@
+name: Django CI
+
+on:
+  pull_request:
+    branches: [desenvolvimento, homologacao, producao]
+  push:
+    branches: [desenvolvimento, homologacao, producao]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEBUG: "False"
+  SECRET_KEY: "ci-only-secret-key-4f1c9a7e2b8d6f0a3c5e7b9d1f4a6c8e0b2d5f7a9c1e3b6d8f0a2c4e6b8d1f3a"
+  ALLOWED_HOSTS: "localhost,127.0.0.1"
+  DJANGO_SETTINGS_MODULE: django_app.settings
+  PYTHONWARNINGS: "default"
+  COVERAGE_MIN: "40"
+
+jobs:
+  test:
+    name: Testes (SQLite)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Bloquear arquivos de ambiente versionados
+        shell: bash
+        run: |
+          set -euo pipefail
+          offenders=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$' || true)
+          if [ -n "$offenders" ]; then
+            echo "::error::Arquivos .env não devem ser versionados:"
+            echo "$offenders"
+            exit 1
+          fi
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Verificar migrations pendentes
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Aplicar migrations
+        run: python manage.py migrate --noinput
+
+      - name: Rodar testes com cobertura
+        run: |
+          coverage run --source=core,api,django_app,authentication manage.py test
+          coverage report -m
+          coverage xml
+
+      - name: Exigir cobertura mínima
+        run: coverage report --fail-under="$COVERAGE_MIN"
+
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+
+      - name: Auditoria de dependências
+        continue-on-error: true
+        run: pip-audit -r requirements.txt --progress-spinner off
+
+  test-postgres:
+    name: Testes (PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U testuser -d testdb"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_ENGINE: postgres
+      POSTGRES_DB: testdb
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Rodar testes
+        run: python manage.py test

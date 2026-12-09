@@ -59,7 +59,8 @@ class LoginLogoutTests(TestCase):
             {"username": "tester", "password": "senha-errada"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="errorlist"')
+        self.assertContains(response, "errorlist")
+        self.assertContains(response, "Por favor, entre com um usuário")
 
     def test_login_respects_next_parameter(self):
         response = self.client.post(

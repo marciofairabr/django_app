@@ -5,4 +5,4 @@
 
 ldap3>=2.9,<3.0
 python-ldap>=3.4,<4.0
-django-auth-ldap>=5.0,<6.0
+django-auth-ldap>=5.4.0,<6.0
